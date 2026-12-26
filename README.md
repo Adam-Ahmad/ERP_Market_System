@@ -87,32 +87,26 @@ erp-market-system/
 
 ### Prerequisites
 - Node.js ≥ 18
-- PostgreSQL ≥ 14
-- npm or yarn
+- Docker Desktop (recommended for local PostgreSQL) or PostgreSQL ≥ 14
+- npm
 
 ### 1. Clone & install
 
-```bash
-# Backend
+```powershell
 cd backend
-npm install
-
-# Frontend (new terminal)
-cd ../frontend
-npm install
+npm ci
+cd ..\frontend
+npm ci
 ```
 
 ### 2. Environment variables
 
-```bash
-# Backend
-cp backend/.env.example backend/.env
-# Edit backend/.env with your Postgres credentials
-
-# Frontend
-cp frontend/.env.example frontend/.env
-# VITE_API_BASE_URL=http://localhost:5000/api
+```powershell
+Copy-Item backend\.env.example backend\.env
+Copy-Item frontend\.env.example frontend\.env
 ```
+
+Edit `backend\.env` for your local PostgreSQL credentials if they differ from the examples. The frontend example points to the local API.
 
 ### 3. Start PostgreSQL (optional via Docker)
 
@@ -134,11 +128,13 @@ npm run setup
 ### 5. Run the apps
 
 ```bash
-# Backend (port 5000)
-cd backend && npm run dev
+# Terminal 1 — backend (port 5000)
+cd backend
+npm run dev
 
-# Frontend (port 5173)
-cd frontend && npm run dev
+# Terminal 2 — frontend (port 5173)
+cd frontend
+npm run dev
 ```
 
 Open **http://localhost:5173** and sign in with:
@@ -170,7 +166,7 @@ npx sequelize-cli migration:generate --name add_field_to_products
 ```
 
 ### Production (Railway)
-Run migrations as part of the build/deploy. See the **Railway Deployment** section below.
+Configure the backend service's **Pre-deploy Command** to `npm run migrate` so migrations run before each deployment. Do not run demo seeders against a production database.
 
 ---
 
@@ -178,43 +174,41 @@ Run migrations as part of the build/deploy. See the **Railway Deployment** secti
 
 Railway hosts the Frontend, Backend, and PostgreSQL database in one project.
 
-### 1. Create services on Railway
-- New Project → Deploy from GitHub (connect this repo)
-- Add **PostgreSQL** service → note the `DATABASE_URL`
-- Add **Backend** service (source: `./backend`)
-- Add **Frontend** service (source: `./frontend`)
+### 1. Create services
+- Create a Railway project and connect this repository.
+- Add a Railway **PostgreSQL** service.
+- Create two app services from this repository. Set the **Root Directory** to `/backend` for the API service and `/frontend` for the web service. Each directory includes a Dockerfile and Railway configuration.
+- Generate a public domain for both app services. The frontend container serves the built Vue app with Nginx and supports client-side route fallback.
 
-### 2. Backend service variables (Railway Dashboard)
+### 2. Backend service variables
 ```
 NODE_ENV=production
-PORT=5000
-DB_HOST=<from PostgreSQL service>
-DB_PORT=5432
-DB_NAME=<from PostgreSQL service>
-DB_USER=<from PostgreSQL service>
-DB_PASSWORD=<from PostgreSQL service>
-DB_DIALECT=postgres
-JWT_SECRET=<strong random secret>
+DATABASE_URL=${{Postgres.DATABASE_URL}}
+JWT_SECRET=<generate a unique, long random secret>
 JWT_EXPIRES_IN=7d
-FRONTEND_URL=https://your-frontend.up.railway.app
+FRONTEND_URL=https://<your-frontend-domain>
 ```
+
+Railway's linked `DATABASE_URL` is used by both the API and Sequelize CLI. `DB_SSL` defaults to off for Railway's private database connection; set `DB_SSL=true` only when your database provider requires TLS. Railway supplies `PORT`.
 
 ### 3. Frontend service variables
 ```
-VITE_API_BASE_URL=https://your-backend.up.railway.app/api
-VITE_APP_NAME=ERP Market System
+VITE_API_BASE_URL=https://<your-backend-domain>/api
 ```
+This variable is consumed during the frontend Docker build. Set it before building/deploying the frontend service, and redeploy after changing it.
 
-### 4. Run migrations in production
-In the Backend service, run (Railway CLI or dashboard → Console):
-```bash
+### 4. Production database migrations
+- In the backend service's Railway **Settings → Deploy** configuration, set **Pre-deploy Command** to `npm run migrate`. This executes pending Sequelize migrations before a new API version is deployed.
+- For a manual run, open the backend service shell/console and execute:
+```sh
 npm run migrate
-npm run seed
 ```
+- Migrations are designed to be repeatable through Sequelize's migration tracking table. Use `npm run seed` only on a dedicated demo/test database; the included seed data contains public demo account credentials.
 
-### 5. Link services
-- Set `DATABASE_URL` on the Backend (Railway injects it automatically when PostgreSQL is linked).
-- Ensure Backend allows CORS from your Frontend URL (`FRONTEND_URL`).
+### 5. Verify deployment
+- The API health check is `https://<your-backend-domain>/health`; it returns HTTP 503 until the database is reachable.
+- The frontend health check is `https://<your-frontend-domain>/health`.
+- Set `FRONTEND_URL` to the exact public frontend origin for CORS.
 
 ---
 
@@ -223,17 +217,17 @@ npm run seed
 The frontend is configured with `@vite-pwa/vite-plugin`:
 
 - Installable on iOS, Android, and desktop
-- `manifest.json` with app name, theme color, and icons
-- API responses cached via Workbox (NetworkFirst, 15 min)
+- A web app manifest, branded icons, and installable standalone display mode
+- The app shell is precached; authenticated API responses are not cached by the service worker
 
 Build for production:
-```bash
+```sh
 cd frontend
 npm run build
 npm run preview
 ```
 
-Icons are generated at `frontend/public/pwa/icon-192.png` and `icon-512.png`. Replace them with your brand assets.
+The SVG app icons are in `frontend/public/pwa/`. Replace them with your own brand assets as needed.
 
 ---
 

@@ -5,12 +5,16 @@ const morgan = require('morgan');
 const errorHandler = require('./middleware/errorHandler');
 
 const app = express();
+const { sequelize } = require('./models');
 
 // Security & CORS
 app.use(helmet());
 app.use(
   cors({
-    origin: process.env.FRONTEND_URL || '*',
+    origin: (process.env.FRONTEND_URL || 'http://localhost:5173')
+      .split(',')
+      .map((origin) => origin.trim())
+      .filter(Boolean),
     credentials: true,
   })
 );
@@ -23,13 +27,24 @@ app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
 // Health check
-app.get('/health', (req, res) => {
-  res.json({
-    success: true,
-    status: 'ok',
-    service: 'erp-market-api',
-    timestamp: new Date().toISOString(),
-  });
+app.get('/health', async (req, res) => {
+  try {
+    await sequelize.authenticate();
+    res.json({
+      success: true,
+      status: 'ok',
+      service: 'erp-market-api',
+      timestamp: new Date().toISOString(),
+    });
+  } catch (error) {
+    console.error('Health check database connection failed:', error.message);
+    res.status(503).json({
+      success: false,
+      status: 'unavailable',
+      service: 'erp-market-api',
+      timestamp: new Date().toISOString(),
+    });
+  }
 });
 
 // API Routes

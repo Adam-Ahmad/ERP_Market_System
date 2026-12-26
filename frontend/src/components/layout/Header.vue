@@ -1,72 +1,81 @@
 <template>
-  <header class="fixed top-0 left-0 right-0 h-16 bg-white/80 backdrop-blur-md border-b border-slate-200 z-30">
-    <div class="flex items-center justify-between px-6 h-full">
-      <div class="flex items-center gap-4">
+  <header class="fixed inset-x-0 top-0 z-30 h-[72px] border-b border-slate-200/80 bg-white/90 backdrop-blur-xl lg:left-64">
+    <div class="flex h-full items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+      <div class="flex min-w-0 items-center gap-3">
         <button
-          @click="sidebarOpen = true"
-          class="lg:hidden p-2 text-slate-600 hover:text-slate-900 rounded-md hover:bg-slate-100"
-          aria-label="Open menu"
+          class="rounded-xl border border-slate-200 bg-white p-2 text-slate-600 shadow-sm transition hover:bg-slate-50 hover:text-slate-900 lg:hidden"
+          aria-label="Open navigation menu"
+          @click="emit('toggle-sidebar')"
         >
-          <i class="lucide-icon" data-lucide="menu"></i>
+          <Menu :size="19" />
         </button>
-        <div class="hidden lg:flex items-center gap-1">
-          <div class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-          <span class="text-sm font-medium text-slate-700">System Online</span>
+        <div class="hidden min-w-0 sm:block">
+          <p class="truncate text-sm font-semibold text-slate-900">{{ pageTitle }}</p>
+          <p class="mt-0.5 text-xs text-slate-500">ERP Market workspace</p>
         </div>
       </div>
 
-      <div class="hidden lg:flex items-center flex-1 max-w-md">
-        <div class="relative w-full">
-          <i class="lucide-icon absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4" data-lucide="search" />
-          <input
-            type="search"
-            placeholder="Search products, customers, sales…"
-            class="w-full pl-10 pr-4 py-2 rounded-lg border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
-          />
+      <div class="flex items-center gap-2 sm:gap-4">
+        <div class="hidden items-center gap-2 rounded-full border border-emerald-100 bg-emerald-50 px-3 py-1.5 sm:flex">
+          <span class="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+          <span class="text-xs font-medium text-emerald-700">System online</span>
         </div>
-      </div>
 
-      <div class="flex items-center gap-3">
-        <button class="hidden sm:flex items-center gap-2 px-3 py-1.5 text-sm font-medium text-slate-700 hover:text-brand-600 transition-colors">
-          <span class="w-6 h-6 rounded-full bg-brand-100 text-brand-700 flex items-center justify-center text-xs font-bold">
-            <i class="lucide-icon" data-lucide="device-mobile"></i>
-          </span>
-          PWA Ready
-        </button>
-        <button
-          @click="openUserMenu"
-          class="flex items-center gap-2 p-1 text-slate-600 hover:text-slate-900 rounded-lg hover:bg-slate-100 transition-colors"
-          aria-label="User menu"
-        >
-          <span class="hidden sm:block text-sm font-medium text-slate-700">{{ userName }}</span>
-          <img
-            class="w-8 h-8 rounded-full border border-slate-200"
-            :src="userAvatar"
-            alt="avatar"
-          />
-        </button>
+        <div class="relative">
+          <button
+            class="flex items-center gap-2 rounded-xl p-1.5 transition hover:bg-slate-100"
+            :aria-expanded="menuOpen"
+            aria-label="Open account menu"
+            @click="menuOpen = !menuOpen"
+          >
+            <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-100 text-sm font-semibold text-brand-700">{{ initials }}</span>
+            <span class="hidden text-left sm:block">
+              <span class="block max-w-36 truncate text-sm font-medium text-slate-800">{{ userName }}</span>
+              <span class="block text-xs text-slate-500">{{ userRole }}</span>
+            </span>
+            <ChevronDown :size="15" class="hidden text-slate-400 sm:block" />
+          </button>
+
+          <div v-if="menuOpen" class="absolute right-0 mt-2 w-52 rounded-2xl border border-slate-200 bg-white p-2 shadow-xl shadow-slate-900/10">
+            <div class="border-b border-slate-100 px-3 py-2 sm:hidden">
+              <p class="truncate text-sm font-medium text-slate-800">{{ userName }}</p>
+              <p class="text-xs text-slate-500">{{ userRole }}</p>
+            </div>
+            <button class="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm text-slate-600 transition hover:bg-red-50 hover:text-red-700" @click="logout">
+              <LogOut :size="16" />
+              Sign out
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   </header>
 </template>
 
 <script setup>
-import { ref } from 'vue';
+import { computed, ref, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import { ChevronDown, LogOut, Menu } from 'lucide-vue-next';
 import { useAuthStore } from '@/stores/auth';
 
+const emit = defineEmits(['toggle-sidebar']);
 const authStore = useAuthStore();
-const sidebarOpen = ref(false);
+const route = useRoute();
+const router = useRouter();
+const menuOpen = ref(false);
 
-const userName = computedName(authStore.user);
-const userAvatar = authStore.user?.avatar || null;
-
-const openUserMenu = () => {
-  // Placeholder for a dropdown; keeps UI complete without extra deps
-  console.log('User menu clicked');
-};
-
-function computedName(user) {
-  if (!user) return 'User';
+const pageTitle = computed(() => route.name || 'Workspace');
+const userName = computed(() => {
+  const user = authStore.user || {};
   return `${user.first_name || ''} ${user.last_name || ''}`.trim() || 'User';
-}
+});
+const userRole = computed(() => authStore.user?.role?.name || 'Team member');
+const initials = computed(() => userName.value.split(/\s+/).map((part) => part[0]).slice(0, 2).join('').toUpperCase());
+
+watch(() => route.fullPath, () => { menuOpen.value = false; });
+
+const logout = async () => {
+  await authStore.logout();
+  await router.push({ name: 'Login' });
+};
 </script>

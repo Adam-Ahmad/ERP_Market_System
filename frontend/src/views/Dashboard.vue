@@ -1,127 +1,217 @@
 <template>
-  <div class="space-y-6">
-    <!-- Page header -->
-    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
-      <div>
-        <h1 class="text-2xl font-bold text-slate-900">Dashboard</h1>
-        <p class="text-slate-600">Business overview across all branches</p>
-      </div>
-      <div class="flex gap-2">
-        <button class="btn-secondary hidden sm:flex" @click="refresh">
-          <i class="lucide-icon mr-2" data-lucide="refresh-cw"></i> Refresh
+  <div class="space-y-7">
+    <section class="relative overflow-hidden rounded-3xl bg-slate-950 px-6 py-7 text-white shadow-xl shadow-slate-900/10 sm:px-8 sm:py-9">
+      <div class="pointer-events-none absolute -right-10 -top-32 h-80 w-80 rounded-full bg-brand-500/20 blur-3xl" />
+      <div class="pointer-events-none absolute -bottom-36 right-1/3 h-64 w-64 rounded-full bg-cyan-400/10 blur-3xl" />
+      <div class="relative flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <div class="mb-3 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.06] px-3 py-1 text-xs text-slate-300">
+            <span class="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+            Live business overview
+          </div>
+          <h1 class="text-2xl font-semibold tracking-tight sm:text-3xl">Dashboard</h1>
+          <p class="mt-2 max-w-xl text-sm leading-6 text-slate-400">A clear view of sales, inventory, and branch activity across your business.</p>
+        </div>
+        <button class="inline-flex items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/[0.07] px-4 py-2.5 text-sm font-medium text-white transition hover:bg-white/[0.12] disabled:cursor-wait disabled:opacity-60" :disabled="loading" @click="refresh">
+          <RefreshCw :size="16" :class="{ 'animate-spin': loading }" />
+          {{ loading ? 'Refreshing' : 'Refresh data' }}
         </button>
       </div>
+    </section>
+
+    <div v-if="error" class="flex items-start gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800" role="alert">
+      <AlertCircle :size="18" class="mt-0.5 shrink-0" />
+      <div>
+        <p class="font-semibold">Some dashboard data is unavailable</p>
+        <p class="mt-1 text-rose-700">{{ error }}</p>
+        <button class="mt-2 font-semibold underline underline-offset-2" @click="refresh">Try again</button>
+      </div>
     </div>
 
-    <!-- KPI cards -->
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-      <kpi-card label="Total Sales" value="SAR {{ formatMoney(stats.total_sales) }}" trend="+12% vs last month" positive icon="DollarSign" />
-      <kpi-card label="Orders" value="{{ stats.sales_count }}" trend="+8% this week" positive icon="ShoppingCart" />
-      <kpi-card label="Low Stock" value="{{ stats.low_stock_products }}" trend="Items need restock" :positive="stats.low_stock_products === 0" icon="AlertTriangle" />
-      <kpi-card label="Branches" value="2" trend="All active" icon="Building2" />
-    </div>
+    <section class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Business key performance indicators">
+      <KpiCard label="Total sales" :value="formatMoney(stats.total_sales)" trend="Completed sales to date" :positive="true" :icon="CircleDollarSign" />
+      <KpiCard label="Orders" :value="stats.sales_count.toLocaleString()" trend="Completed transactions" :positive="true" :icon="ShoppingCart" />
+      <KpiCard label="Low stock" :value="stats.low_stock_products.toLocaleString()" trend="Products at or below minimum" :positive="stats.low_stock_products === 0" :icon="AlertTriangle" />
+      <KpiCard label="Branches" :value="stats.branch_count.toLocaleString()" trend="Configured locations" :positive="true" :icon="Building2" />
+    </section>
 
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-      <!-- Sales trend chart -->
-      <div class="card p-6">
-        <h3 class="text-sm font-semibold text-slate-900 mb-4">Sales Trend (7 Days)</h3>
-        <LineChart :data="chartData" height="260" />
+    <section class="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.35fr)_minmax(320px,.65fr)]">
+      <div class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6">
+        <div class="mb-6 flex items-start justify-between gap-4">
+          <div>
+            <h2 class="text-base font-semibold text-slate-900">Sales performance</h2>
+            <p class="mt-1 text-sm text-slate-500">Daily completed revenue · last 7 days</p>
+          </div>
+          <span class="rounded-lg bg-brand-50 px-2.5 py-1 text-xs font-medium text-brand-700">SAR</span>
+        </div>
+        <div class="relative h-64 sm:h-72">
+          <LineChart :chart-data="chartData" :options="chartOptions" />
+          <div v-if="!loading && chartData.datasets[0].data.length === 0" class="absolute inset-0 flex items-center justify-center text-sm text-slate-500">
+            No sales recorded in this period.
+          </div>
+        </div>
       </div>
 
-      <!-- Low stock list -->
-      <div class="card p-6">
-        <h3 class="text-sm font-semibold text-slate-900 mb-4">Low Stock Alerts</h3>
-        <div class="space-y-3" v-if="lowStockItems.length">
-          <div v-for="item in lowStockItems" :key="item.id" class="flex items-center justify-between py-2 border-b border-slate-100 last:border-0">
-            <div>
-              <div class="text-sm font-medium text-slate-900">{{ item.name }}</div>
-              <div class="text-xs text-slate-500">{{ item.sku }} · {{ item.unit }}</div>
+      <div class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6">
+        <div class="mb-5 flex items-center justify-between">
+          <div>
+            <h2 class="text-base font-semibold text-slate-900">Inventory watch</h2>
+            <p class="mt-1 text-sm text-slate-500">Items at or below reorder level</p>
+          </div>
+          <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-700"><AlertTriangle :size="17" /></span>
+        </div>
+
+        <div v-if="lowStockItems.length" class="divide-y divide-slate-100">
+          <div v-for="item in lowStockItems" :key="item.id" class="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
+            <div class="min-w-0">
+              <p class="truncate text-sm font-medium text-slate-800">{{ item.name }}</p>
+              <p class="mt-1 truncate text-xs text-slate-500">{{ item.sku }} <span v-if="item.unit">· {{ item.unit }}</span></p>
             </div>
-            <div class="text-right">
-              <div class="text-sm font-medium text-red-600">{{ item.stock_quantity }} left</div>
-              <span class="badge badge-warning">Below min</span>
+            <div class="shrink-0 text-right">
+              <p class="text-sm font-semibold text-rose-600">{{ Number(item.stock_quantity).toLocaleString() }} left</p>
+              <p class="mt-0.5 text-[11px] text-slate-500">Min. {{ Number(item.min_stock).toLocaleString() }}</p>
             </div>
           </div>
         </div>
-        <p v-else class="text-xs text-slate-500 text-center py-4">No low-stock items.</p>
+        <div v-else class="flex min-h-36 flex-col items-center justify-center text-center">
+          <span class="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-50 text-emerald-600"><Check :size="18" /></span>
+          <p class="mt-3 text-sm font-medium text-slate-700">Stock levels look good</p>
+          <p class="mt-1 text-xs text-slate-500">No items need immediate attention.</p>
+        </div>
       </div>
+    </section>
 
-      <!-- Recent sales -->
-      <div class="card p-6">
-        <h3 class="text-sm font-semibold text-slate-900 mb-4">Recent Sales</h3>
-        <div class="space-y-3" v-if="recentSales.length">
-          <div v-for="sale in recentSales" :key="sale.id" class="flex items-center justify-between py-2 border-b border-slate-100 last:border-0">
-            <div class="flex items-center gap-3">
-              <div class="w-8 h-8 rounded-full bg-brand-100 flex items-center justify-center text-brand-600 text-xs font-bold">
-                {{ sale.invoice_number.slice(-2) }}
-              </div>
-              <div>
-                <div class="text-sm font-medium text-slate-900">{{ sale.customer?.name || 'Walk-in' }}</div>
-                <div class="text-xs text-slate-500">{{ formatDate(sale.sale_date) }}</div>
-              </div>
+    <section class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6">
+      <div class="mb-5 flex items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base font-semibold text-slate-900">Recent sales</h2>
+          <p class="mt-1 text-sm text-slate-500">Latest completed transactions</p>
+        </div>
+        <RouterLink to="/sales" class="inline-flex items-center gap-1 text-sm font-semibold text-brand-700 hover:text-brand-900">
+          View sales <ArrowUpRight :size="15" />
+        </RouterLink>
+      </div>
+      <div v-if="recentSales.length" class="divide-y divide-slate-100">
+        <div v-for="sale in recentSales" :key="sale.id" class="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
+          <div class="flex min-w-0 items-center gap-3">
+            <div class="hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-xs font-semibold text-slate-600 sm:flex">
+              {{ (sale.invoice_number || 'SA').slice(-2) }}
             </div>
-            <div class="text-right">
-              <div class="text-sm font-medium text-slate-900">SAR {{ formatMoney(sale.total) }}</div>
-              <span class="badge badge-success text-xs">Completed</span>
+            <div class="min-w-0">
+              <p class="truncate text-sm font-medium text-slate-800">{{ sale.customer?.name || 'Walk-in customer' }}</p>
+              <p class="mt-1 truncate text-xs text-slate-500">{{ sale.invoice_number || `Sale #${sale.id}` }} · {{ formatDate(sale.sale_date) }}</p>
             </div>
           </div>
+          <div class="shrink-0 text-right">
+            <p class="text-sm font-semibold text-slate-900">{{ formatMoney(sale.total) }}</p>
+            <span class="mt-1 inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700"><span class="h-1.5 w-1.5 rounded-full bg-emerald-500" />Completed</span>
+          </div>
         </div>
-        <p v-else class="text-xs text-slate-500 text-center py-4">No recent sales.</p>
       </div>
-    </div>
+      <p v-else class="py-8 text-center text-sm text-slate-500">No completed sales yet.</p>
+    </section>
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue';
-import { LineChart as Line } from 'vue-chart-3';
+import { computed, onMounted, ref } from 'vue';
+import { RouterLink } from 'vue-router';
+import { Chart as ChartJS, registerables } from 'chart.js';
+import { LineChart } from 'vue-chart-3';
+import { AlertCircle, AlertTriangle, ArrowUpRight, Building2, Check, CircleDollarSign, RefreshCw, ShoppingCart } from 'lucide-vue-next';
+import KpiCard from '@/components/common/KpiCard.vue';
 import { reportsApi } from '@/api/reports';
+import { productsApi } from '@/api/products';
 
-const LineChart = Line;
-const stats = ref({ total_sales: 0, sales_count: 0, low_stock_products: 0 });
+ChartJS.register(...registerables);
+
+const loading = ref(false);
+const error = ref('');
+const stats = ref({ total_sales: 0, sales_count: 0, low_stock_products: 0, branch_count: 0 });
 const recentSales = ref([]);
-const chartData = ref({ labels: [], datasets: [] });
-
-const formatMoney = (v) => Number(v || 0).toLocaleString(undefined, { minimumFractionDigits: 2 });
-const formatDate = (d) => new Date(d).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-
-const fetchDashboard = async () => {
-  const { data } = await reportsApi.dashboard();
-  const d = data.data || data;
-  stats.value = {
-    total_sales: d.total_sales || 0,
-    sales_count: d.sales_count || 0,
-    low_stock_products: d.low_stock_products || 0,
-  };
-  recentSales.value = d.recent_sales || [];
-  chartData.value = {
-    labels: (d.sales_by_day || []).map((x) => x.date),
-    datasets: [
-      {
-        label: 'Revenue',
-        data: (d.sales_by_day || []).map((x) => Number(x.total || 0)),
-        borderColor: '#2563eb',
-        backgroundColor: 'rgba(37, 99, 235, 0.1)',
-        fill: true,
-        tension: 0.4,
-        pointRadius: 3,
-      },
-    ],
-  };
+const lowStockItems = ref([]);
+const chartData = ref({ labels: [], datasets: [{ label: 'Revenue', data: [] }] });
+const chartOptions = {
+  responsive: true,
+  maintainAspectRatio: false,
+  interaction: { intersect: false, mode: 'index' },
+  plugins: {
+    legend: { display: false },
+    tooltip: { callbacks: { label: (context) => ` ${formatMoney(context.parsed.y)}` } },
+  },
+  scales: {
+    x: { grid: { display: false }, border: { display: false }, ticks: { color: '#94a3b8', maxRotation: 0 } },
+    y: {
+      beginAtZero: true,
+      grid: { color: '#f1f5f9' },
+      border: { display: false, dash: [4, 4] },
+      ticks: { color: '#94a3b8', maxTicksLimit: 5, callback: (value) => Number(value).toLocaleString() },
+    },
+  },
 };
 
-const lowStockItems = ref([]);
+const formatMoney = (value) => new Intl.NumberFormat('en-SA', {
+  style: 'currency',
+  currency: 'SAR',
+  maximumFractionDigits: 0,
+}).format(Number(value) || 0);
 
-onMounted(async () => {
-  await fetchDashboard();
+const formatDate = (value) => {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+};
+
+const refresh = async () => {
+  loading.value = true;
+  error.value = '';
   try {
-    const { data } = await (await import('@/api/products')).productsApi.list();
-    const products = data.data || data;
-    lowStockItems.value = products.filter((p) => p.stock_quantity <= p.min_stock).slice(0, 6);
-  } catch (e) {
-    console.warn('Could not load low stock items', e);
+    const [dashboardResult, productResult] = await Promise.allSettled([
+      reportsApi.dashboard(),
+      productsApi.list(),
+    ]);
+    if (dashboardResult.status === 'rejected') throw dashboardResult.reason;
+    const dashboardResponse = dashboardResult.value;
+    const data = dashboardResponse.data.data || dashboardResponse.data;
+    stats.value = {
+      total_sales: Number(data.total_sales) || 0,
+      sales_count: Number(data.sales_count) || 0,
+      low_stock_products: Number(data.low_stock_products) || 0,
+      branch_count: Number(data.branch_count) || 0,
+    };
+    recentSales.value = data.recent_sales || [];
+    if (productResult.status === 'fulfilled') {
+      const products = productResult.value.data.data || productResult.value.data;
+      lowStockItems.value = products
+        .filter((product) => Number(product.stock_quantity) <= Number(product.min_stock))
+        .slice(0, 5);
+    } else {
+      lowStockItems.value = [];
+      error.value = 'Inventory alert details could not be loaded. Check your permissions and try again.';
+    }
+    const dailySales = data.sales_by_day || [];
+    chartData.value = {
+      labels: dailySales.map((item) => {
+        const date = String(item.date).slice(0, 10);
+        return new Date(`${date}T00:00:00`).toLocaleDateString(undefined, { weekday: 'short' });
+      }),
+      datasets: [{
+        label: 'Revenue',
+        data: dailySales.map((item) => Number(item.total) || 0),
+        borderColor: '#2563eb',
+        backgroundColor: 'rgba(37, 99, 235, 0.10)',
+        fill: true,
+        tension: 0.38,
+        pointRadius: 3,
+        pointHoverRadius: 5,
+        pointBackgroundColor: '#2563eb',
+      }],
+    };
+  } catch (requestError) {
+    error.value = requestError.response?.data?.message || 'Check your connection and try again.';
+  } finally {
+    loading.value = false;
   }
-});
+};
 
-const refresh = fetchDashboard;
+onMounted(refresh);
 </script>

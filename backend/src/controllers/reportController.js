@@ -1,4 +1,4 @@
-const { Sale, SaleItem, Product, JournalEntryItem, Account, sequelize } = require('../models');
+const { Sale, Product, Branch, JournalEntryItem, Account, sequelize } = require('../models');
 const asyncHandler = require('express-async-handler');
 
 /**
@@ -10,6 +10,7 @@ const dashboard = asyncHandler(async (req, res) => {
 
   const totalSales = await Sale.sum('total', { where: { ...where, status: 'completed' } }) || 0;
   const salesCount = await Sale.count({ where: { ...where, status: 'completed' } });
+  const branchCount = await Branch.count({ where: branch_id ? { id: branch_id } : {} });
   const lowStock = await Product.count({
     where: { ...where, is_active: true },
     ...(sequelize.dialect.name === 'postgres'
@@ -19,22 +20,41 @@ const dashboard = asyncHandler(async (req, res) => {
 
   // Recent sales
   const recentSales = await Sale.findAll({
-    where,
+    where: { ...where, status: 'completed' },
     include: [{ model: require('../models/Customer'), as: 'customer' }],
     order: [['sale_date', 'DESC']],
     limit: 10,
   });
 
   // Sales by day (last 7 days)
-  const salesByDay = await Sale.findAll({
-    where: { ...where, status: 'completed' },
+  const salesWindowStart = new Date();
+  salesWindowStart.setUTCHours(0, 0, 0, 0);
+  salesWindowStart.setUTCDate(salesWindowStart.getUTCDate() - 6);
+  const salesByDayRows = await Sale.findAll({
+    where: {
+      ...where,
+      status: 'completed',
+      sale_date: { [sequelize.Sequelize.Op.gte]: salesWindowStart },
+    },
     attributes: [
       [sequelize.fn('date', sequelize.col('sale_date')), 'date'],
       [sequelize.fn('sum', sequelize.col('total')), 'total'],
     ],
     group: [sequelize.fn('date', sequelize.col('sale_date'))],
     order: [[sequelize.fn('date', sequelize.col('sale_date')), 'ASC']],
-    limit: 7,
+  });
+  const totalsByDate = new Map(
+    salesByDayRows.map((row) => {
+      const date = row.get('date');
+      const key = date instanceof Date ? date.toISOString().slice(0, 10) : String(date).slice(0, 10);
+      return [key, Number(row.get('total')) || 0];
+    })
+  );
+  const salesByDay = Array.from({ length: 7 }, (_, index) => {
+    const date = new Date(salesWindowStart);
+    date.setUTCDate(date.getUTCDate() + index);
+    const key = date.toISOString().slice(0, 10);
+    return { date: key, total: totalsByDate.get(key) || 0 };
   });
 
   res.json({
@@ -42,6 +62,7 @@ const dashboard = asyncHandler(async (req, res) => {
     data: {
       total_sales: Number(totalSales),
       sales_count: salesCount,
+      branch_count: branchCount,
       low_stock_products: lowStock,
       recent_sales: recentSales,
       sales_by_day: salesByDay,

@@ -1,90 +1,86 @@
 <template>
+  <div
+    v-if="open"
+    class="fixed inset-0 z-40 bg-slate-950/50 backdrop-blur-sm lg:hidden"
+    aria-hidden="true"
+    @click="close"
+  />
+
   <aside
-    class="fixed left-0 top-0 z-40 h-screen w-64 bg-slate-900 text-white transform transition-transform duration-300 ease-in-out lg:translate-x-0 lg:relative lg:z-auto"
-    :class="{ '-translate-x-full': !sidebarOpen }"
+    class="fixed inset-y-0 left-0 z-50 flex w-64 -translate-x-full flex-col border-r border-slate-800 bg-slate-950 text-white transition-transform duration-300 lg:translate-x-0"
+    :class="{ '!translate-x-0': open }"
+    aria-label="Main navigation"
   >
-    <div class="flex h-16 items-center justify-between px-6 border-b border-slate-800 shrink-0">
-      <div class="flex items-center gap-2">
-        <div class="w-8 h-8 rounded bg-brand-600 flex items-center justify-center text-white font-bold text-lg">
-          E
-        </div>
-        <span class="font-bold text-xl tracking-tight">ERP<span class="text-brand-500">Market</span></span>
-      </div>
-      <button
-        @click="sidebarOpen = false"
-        class="lg:hidden p-1 text-slate-400 hover:text-white"
-        aria-label="Close menu"
-      >
-        <i class="lucide-icon" data-lucide="x"></i>
+    <div class="flex h-[72px] shrink-0 items-center justify-between border-b border-white/10 px-5">
+      <RouterLink to="/" class="flex items-center gap-3" @click="close">
+        <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-600 text-lg font-bold shadow-lg shadow-brand-900/40">E</span>
+        <span class="text-lg font-semibold tracking-tight">ERP<span class="text-brand-400">Market</span></span>
+      </RouterLink>
+      <button class="rounded-lg p-2 text-slate-400 hover:bg-white/10 hover:text-white lg:hidden" aria-label="Close menu" @click="close">
+        <X :size="18" />
       </button>
     </div>
 
-    <nav class="mt-6 px-3 space-y-1">
-      <a
-        v-for="(item, i) in navItems"
-        :key="i"
-        :href="item.to"
-        @click.native="sidebarOpen = false"
-        class="flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-lg transition-colors"
-        :class="
-          isActive(item.to)
-            ? 'bg-brand-600/10 text-brand-400 border-r-3 border-brand-500'
-            : 'text-slate-400 hover:bg-slate-800/50 hover:text-white'
-        "
+    <div class="px-5 pb-2 pt-7 text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-500">Workspace</div>
+    <nav class="flex-1 space-y-1 overflow-y-auto px-3" aria-label="Workspace">
+      <RouterLink
+        v-for="item in navItems"
+        :key="item.to"
+        :to="item.to"
+        class="group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors"
+        :class="route.path === item.to
+          ? 'bg-brand-500/15 text-brand-300 ring-1 ring-inset ring-brand-400/20'
+          : 'text-slate-400 hover:bg-white/[0.06] hover:text-white'"
+        @click="close"
       >
-        <i class="lucide-icon w-5 h-5" :data-lucide="item.icon"></i>
-        {{ item.label }}
-      </a>
+        <component :is="item.icon" :size="18" :stroke-width="1.8" />
+        <span>{{ item.label }}</span>
+        <span v-if="route.path === item.to" class="ml-auto h-1.5 w-1.5 rounded-full bg-brand-400" />
+      </RouterLink>
     </nav>
 
-    <div class="absolute bottom-0 left-0 right-0 p-6 border-t border-slate-800">
+    <div class="m-3 rounded-2xl border border-white/10 bg-white/[0.04] p-3">
       <div class="flex items-center gap-3">
-        <div class="w-8 h-8 rounded-full bg-slate-800 overflow-hidden flex-shrink-0">
-          <img class="w-full h-full object-cover" :src="user.avatar" alt="avatar" />
+        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-800 text-sm font-semibold text-slate-200">
+          {{ initials }}
         </div>
-        <div class="min-w-0 flex-1">
-          <p class="text-sm font-semibold text-white truncate">{{ user.name }}</p>
-          <p class="text-xs text-slate-500 truncate">{{ user.role }}</p>
+        <div class="min-w-0">
+          <p class="truncate text-sm font-medium text-white">{{ userName }}</p>
+          <p class="truncate text-xs text-slate-500">{{ userRole }}</p>
         </div>
+        <span class="ml-auto h-2 w-2 rounded-full bg-emerald-400" title="Signed in" />
       </div>
     </div>
   </aside>
-
-  <div
-    v-if="sidebarOpen"
-    class="fixed inset-0 z-30 bg-black/50 lg:hidden transition-opacity opacity-100"
-    @click="sidebarOpen = false"
-  />
 </template>
 
 <script setup>
-import { ref, computed } from 'vue';
+import { computed } from 'vue';
+import { useRoute, RouterLink } from 'vue-router';
+import { BarChart3, Briefcase, Building2, LayoutDashboard, Package, Settings, ShoppingCart, Users, X } from 'lucide-vue-next';
 import { useAuthStore } from '@/stores/auth';
-import { useRoute } from 'vue-router';
 
+defineProps({ open: { type: Boolean, default: false } });
+const emit = defineEmits(['close']);
 const authStore = useAuthStore();
 const route = useRoute();
-const sidebarOpen = ref(true);
 
-const user = computed(() => {
-  const u = authStore.user || {};
-  return {
-    name: `${u.first_name || ''} ${u.last_name || ''}`.trim() || 'User',
-    role: u.role?.name || 'User',
-    avatar: u.avatar || null,
-  };
+const userName = computed(() => {
+  const user = authStore.user || {};
+  return `${user.first_name || ''} ${user.last_name || ''}`.trim() || 'User';
 });
+const userRole = computed(() => authStore.user?.role?.name || 'Team member');
+const initials = computed(() => userName.value.split(/\s+/).map((part) => part[0]).slice(0, 2).join('').toUpperCase());
+const close = () => emit('close');
 
 const navItems = [
-  { label: 'Dashboard', to: '/', icon: 'LayoutDashboard' },
-  { label: 'Branches', to: '/branches', icon: 'Building2' },
-  { label: 'Users', to: '/users', icon: 'Users' },
-  { label: 'Products', to: '/products', icon: 'Package' },
-  { label: 'Sales', to: '/sales', icon: 'ShoppingCart' },
-  { label: 'Finance', to: '/finance', icon: 'Briefcase' },
-  { label: 'Reports', to: '/reports', icon: 'BarChart3' },
-  { label: 'Settings', to: '/settings', icon: 'Settings' },
+  { label: 'Dashboard', to: '/', icon: LayoutDashboard },
+  { label: 'Branches', to: '/branches', icon: Building2 },
+  { label: 'Users', to: '/users', icon: Users },
+  { label: 'Products', to: '/products', icon: Package },
+  { label: 'Sales', to: '/sales', icon: ShoppingCart },
+  { label: 'Finance', to: '/finance', icon: Briefcase },
+  { label: 'Reports', to: '/reports', icon: BarChart3 },
+  { label: 'Settings', to: '/settings', icon: Settings },
 ];
-
-const isActive = (to) => route.name === to.slice(1).charAt(0).toUpperCase() + to.slice(2) || route.path === to;
 </script>

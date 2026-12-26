@@ -1,39 +1,28 @@
 require('dotenv').config();
 
+const defaults = {
+  dialect: 'postgres',
+  logging: false,
+  pool: { max: 10, min: 0, acquire: 30000, idle: 10000 },
+};
+const ssl = process.env.DB_SSL === 'true'
+  ? { dialectOptions: { ssl: { require: true, rejectUnauthorized: false } } }
+  : {};
+
+const config = (fallbacks) => process.env.DATABASE_URL
+  ? { ...defaults, ...ssl, use_env_variable: 'DATABASE_URL' }
+  : {
+      ...defaults,
+      ...ssl,
+      username: process.env.DB_USER || fallbacks.username,
+      password: process.env.DB_PASSWORD || fallbacks.password,
+      database: process.env.DB_NAME || fallbacks.database,
+      host: process.env.DB_HOST || fallbacks.host,
+      port: Number(process.env.DB_PORT) || 5432,
+    };
+
 module.exports = {
-  development: {
-    username: process.env.DB_USER,
-    password: process.env.DB_PASSWORD,
-    database: process.env.DB_NAME,
-    host: process.env.DB_HOST,
-    port: parseInt(process.env.DB_PORT, 10) || 5432,
-    dialect: process.env.DB_DIALECT || 'postgres',
-    logging: false,
-  },
-  test: {
-    username: process.env.DB_USER || 'postgres',
-    password: process.env.DB_PASSWORD || 'postgres',
-    database: process.env.DB_NAME || 'erp_market_test',
-    host: process.env.DB_HOST || 'localhost',
-    port: parseInt(process.env.DB_PORT, 10) || 5432,
-    dialect: process.env.DB_DIALECT || 'postgres',
-    logging: false,
-  },
-  production: {
-    use_env_variable: 'DATABASE_URL',
-    dialect: 'postgres',
-    dialectOptions: {
-      ssl: {
-        require: true,
-        rejectUnauthorized: false,
-      },
-    },
-    logging: false,
-    pool: {
-      max: 10,
-      min: 0,
-      acquire: 30000,
-      idle: 10000,
-    },
-  },
+  development: config({ username: 'postgres', password: 'postgres', database: 'erp_market', host: 'localhost' }),
+  test: config({ username: 'postgres', password: 'postgres', database: 'erp_market_test', host: 'localhost' }),
+  production: config({ username: 'postgres', password: 'postgres', database: 'erp_market', host: 'localhost' }),
 };

@@ -1,28 +1,29 @@
 <template>
-  <div class="card p-5">
-    <div class="flex items-center justify-between">
+  <div class="group rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-md">
+    <div class="flex items-start justify-between gap-3">
       <div>
-        <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">{{ label }}</p>
-        <p class="text-2xl font-bold text-slate-900">{{ value }}</p>
-        <p v-if="trend" class="text-xs mt-1 flex items-center gap-1" :class="isPositive ? 'text-emerald-600' : 'text-red-600'">
-          <i class="lucide-icon" :data-lucide="isPositive ? 'trending-up' : 'trending-down'"></i>
+        <p class="text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">{{ label }}</p>
+        <p class="mt-3 text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">{{ value }}</p>
+        <p v-if="trend" class="mt-2 flex items-center gap-1.5 text-xs" :class="positive ? 'text-emerald-700' : 'text-rose-600'">
+          <component :is="positive ? TrendingUp : TrendingDown" :size="14" />
           {{ trend }}
         </p>
       </div>
-      <div class="w-10 h-10 rounded bg-slate-100 flex items-center justify-center text-slate-500">
-        <i class="lucide-icon" :data-lucide="icon"></i>
+      <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-brand-50 text-brand-700 transition group-hover:bg-brand-600 group-hover:text-white">
+        <component :is="icon" :size="19" :stroke-width="1.8" />
       </div>
     </div>
   </div>
 </template>
 
 <script setup>
+import { TrendingDown, TrendingUp } from 'lucide-vue-next';
+
 defineProps({
   label: { type: String, required: true },
   value: { type: String, required: true },
   trend: { type: String, default: '' },
   positive: { type: Boolean, default: true },
-  icon: { type: String, default: 'Activity' },
+  icon: { type: [Object, Function], required: true },
 });
-const isPositive = defineModel ? defineModel('positive') : props.positive;
 </script>
