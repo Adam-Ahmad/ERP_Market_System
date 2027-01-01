@@ -1,71 +1,113 @@
 <template>
   <div class="space-y-6">
-    <div>
-      <h1 class="text-xl font-bold text-slate-900">Reports &amp; Analytics</h1>
-      <p class="text-slate-600 text-sm">Sales performance and financial insights</p>
-    </div>
+    <PageHeader
+      title="Reports & Analytics"
+      subtitle="Sales performance and tax summary across custom date ranges"
+      :icon="BarChart3"
+    />
 
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-      <kpi-card label="Total Revenue" value="SAR {{ formatMoney(report.total_revenue) }}" icon="DollarSign" />
-      <kpi-card label="Total Tax" value="SAR {{ formatMoney(report.total_tax) }}" icon="Percent" />
-      <kpi-card label="Orders" value="{{ report.orders }}" icon="ShoppingCart" />
-    </div>
+    <section class="grid grid-cols-1 gap-4 sm:grid-cols-3" aria-label="Report metrics">
+      <KpiCard
+        label="Total Revenue"
+        :value="`SAR ${formatMoney(report.total_revenue)}`"
+        trend="Gross revenue in selected period"
+        :positive="true"
+        :icon="CircleDollarSign"
+      />
+      <KpiCard
+        label="Total Tax"
+        :value="`SAR ${formatMoney(report.total_tax)}`"
+        trend="Collected VAT / tax"
+        :positive="true"
+        :icon="Percent"
+      />
+      <KpiCard
+        label="Orders"
+        :value="Number(report.orders || 0).toLocaleString()"
+        trend="Completed orders in period"
+        :positive="true"
+        :icon="ShoppingCart"
+      />
+    </section>
 
-    <div class="card p-6">
-      <div class="flex flex-col md:flex-row gap-4 mb-4 items-end">
-        <div class="flex-1 min-w-[200px]">
-          <label class="label">From</label>
+    <div class="card p-5 sm:p-6">
+      <form class="flex flex-col gap-4 border-b border-slate-100 pb-5 sm:flex-row sm:items-end" @submit.prevent="loadReport">
+        <div class="flex-1">
+          <label class="label">From Date</label>
           <input v-model="filters.start_date" type="date" class="input" />
         </div>
-        <div class="flex-1 min-w-[200px]">
-          <label class="label">To</label>
+        <div class="flex-1">
+          <label class="label">To Date</label>
           <input v-model="filters.end_date" type="date" class="input" />
         </div>
-        <button @click="loadReport" class="btn-primary px-4 py-2">Apply</button>
-      </div>
+        <button type="submit" class="btn-primary sm:w-auto" :disabled="loading">
+          <Filter :size="15" />
+          {{ loading ? 'Loading…' : 'Apply Filter' }}
+        </button>
+      </form>
 
-      <h3 class="text-sm font-semibold text-slate-900 mb-4">Sales Summary</h3>
-      <div class="overflow-x-auto">
-        <table class="min-w-full divide-y divide-slate-200">
-          <thead class="bg-slate-50">
-            <tr>
-              <th class="px-4 py-3 text-left text-xs font-medium text-slate-500">Period</th>
-              <th class="px-4 py-3 text-left text-xs font-medium text-slate-500">Revenue</th>
-              <th class="px-4 py-3 text-left text-xs font-medium text-slate-500">Tax</th>
-              <th class="px-4 py-3 text-left text-xs font-medium text-slate-500">Orders</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr class="bg-white">
-              <td class="px-4 py-4 text-sm text-slate-900">{{ filters.label || 'Selected period' }}</td>
-              <td class="px-4 py-4 text-sm font-medium text-slate-900">SAR {{ formatMoney(report.total_revenue) }}</td>
-              <td class="px-4 py-4 text-sm font-medium text-slate-900">SAR {{ formatMoney(report.total_tax) }}</td>
-              <td class="px-4 py-4 text-sm font-medium text-slate-900">{{ report.orders }}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+      <div class="mt-5">
+        <div class="mb-3 flex items-center justify-between">
+          <h2 class="text-base font-semibold text-slate-900">Sales Summary</h2>
+          <span class="badge-info">{{ periodLabel }}</span>
+        </div>
 
-      <div class="mt-8">
-        <h3 class="text-sm font-semibold text-slate-900 mb-4">Note</h3>
-        <p class="text-sm text-slate-600">Connect the /reports/sales endpoint with grouped time-series data to render a full trend chart.</p>
+        <DataTable :columns="summaryColumns" :items="summaryRows" :loading="loading" />
       </div>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue';
+import { computed, onMounted, ref } from 'vue';
+import { BarChart3, CircleDollarSign, Filter, Percent, ShoppingCart } from 'lucide-vue-next';
+import KpiCard from '@/components/common/KpiCard.vue';
+import PageHeader from '@/components/common/PageHeader.vue';
+import DataTable from '@/components/common/DataTable.vue';
+import { useToast } from '@/composables/useToast';
 import { reportsApi } from '@/api/reports';
 
-const filters = ref({ start_date: '', end_date: '', label: '' });
+const toast = useToast();
+const filters = ref({ start_date: '', end_date: '' });
 const report = ref({ total_revenue: 0, total_tax: 0, orders: 0 });
+const loading = ref(false);
 
-const formatMoney = (v) => Number(v || 0).toLocaleString(undefined, { minimumFractionDigits: 2 });
+const formatMoney = (v) => Number(v || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+const periodLabel = computed(() => {
+  if (filters.value.start_date && filters.value.end_date) {
+    return `${filters.value.start_date} → ${filters.value.end_date}`;
+  }
+  return 'Selected period';
+});
+
+const summaryColumns = [
+  { key: 'period', label: 'Period', field: 'period' },
+  { key: 'revenue', label: 'Revenue', field: 'revenue' },
+  { key: 'tax', label: 'Tax', field: 'tax' },
+  { key: 'orders', label: 'Orders', field: 'orders' },
+];
+
+const summaryRows = computed(() => [
+  {
+    id: 1,
+    period: periodLabel.value,
+    revenue: `SAR ${formatMoney(report.value.total_revenue)}`,
+    tax: `SAR ${formatMoney(report.value.total_tax)}`,
+    orders: Number(report.value.orders || 0).toLocaleString(),
+  },
+]);
 
 const loadReport = async () => {
-  const { data } = await reportsApi.sales(filters.value);
-  report.value = data.data || data || { total_revenue: 0, total_tax: 0, orders: 0 };
+  loading.value = true;
+  try {
+    const { data } = await reportsApi.sales(filters.value);
+    report.value = data.data || data || { total_revenue: 0, total_tax: 0, orders: 0 };
+  } catch (e) {
+    toast.error(e.response?.data?.message || 'Failed to load sales report');
+  } finally {
+    loading.value = false;
+  }
 };
 
 onMounted(() => {
