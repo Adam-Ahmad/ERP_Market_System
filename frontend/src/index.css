@@ -12,6 +12,13 @@
     @apply bg-[#f5f7fb] text-slate-900 antialiased font-sans;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
     min-width: 320px;
+    overscroll-behavior-y: none;
+  }
+  #app {
+    min-height: 100vh;
+  }
+  ::selection {
+    @apply bg-brand-200 text-brand-900;
   }
   button,
   a,
