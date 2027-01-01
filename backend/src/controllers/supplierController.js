@@ -1,9 +1,9 @@
-const { Supplier } = require('../models');
+const { Supplier, Branch } = require('../models');
 const asyncHandler = require('express-async-handler');
 
 const list = asyncHandler(async (req, res) => {
   const suppliers = await Supplier.findAll({
-    include: [{ model: require('../models/Branch'), as: 'branch' }],
+    include: [{ model: Branch, as: 'branch' }],
     order: [['created_at', 'DESC']],
   });
   res.json({ success: true, data: suppliers });

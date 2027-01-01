@@ -1,9 +1,9 @@
-const { Account } = require('../models');
+const { Account, Branch } = require('../models');
 const asyncHandler = require('express-async-handler');
 
 const list = asyncHandler(async (req, res) => {
   const accounts = await Account.findAll({
-    include: [{ model: require('../models/Branch'), as: 'branch' }, { model: Account, as: 'parent' }],
+    include: [{ model: Branch, as: 'branch' }, { model: Account, as: 'parent' }],
     order: [['type', 'ASC'], ['code', 'ASC']],
   });
   res.json({ success: true, data: accounts });

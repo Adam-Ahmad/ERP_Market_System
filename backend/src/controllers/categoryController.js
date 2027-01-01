@@ -1,9 +1,9 @@
-const { Category } = require('../models');
+const { Category, Branch } = require('../models');
 const asyncHandler = require('express-async-handler');
 
 const list = asyncHandler(async (req, res) => {
   const categories = await Category.findAll({
-    include: [{ model: require('../models/Branch'), as: 'branch' }],
+    include: [{ model: Branch, as: 'branch' }],
     order: [['created_at', 'DESC']],
   });
   res.json({ success: true, data: categories });

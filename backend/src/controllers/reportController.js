@@ -1,4 +1,4 @@
-const { Sale, Product, Branch, JournalEntryItem, Account, sequelize } = require('../models');
+const { Sale, Product, Branch, Customer, JournalEntryItem, Account, sequelize } = require('../models');
 const asyncHandler = require('express-async-handler');
 
 /**
@@ -21,7 +21,7 @@ const dashboard = asyncHandler(async (req, res) => {
   // Recent sales
   const recentSales = await Sale.findAll({
     where: { ...where, status: 'completed' },
-    include: [{ model: require('../models/Customer'), as: 'customer' }],
+    include: [{ model: Customer, as: 'customer' }],
     order: [['sale_date', 'DESC']],
     limit: 10,
   });

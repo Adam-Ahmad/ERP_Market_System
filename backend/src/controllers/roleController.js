@@ -1,9 +1,9 @@
-const { Role } = require('../models');
+const { Role, Branch, Permission } = require('../models');
 const asyncHandler = require('express-async-handler');
 
 const list = asyncHandler(async (req, res) => {
   const roles = await Role.findAll({
-    include: [{ model: require('../models/Branch'), as: 'branch' }],
+    include: [{ model: Branch, as: 'branch' }],
     order: [['created_at', 'DESC']],
   });
   res.json({ success: true, data: roles });
@@ -12,8 +12,8 @@ const list = asyncHandler(async (req, res) => {
 const get = asyncHandler(async (req, res) => {
   const role = await Role.findByPk(req.params.id, {
     include: [
-      { model: require('../models/Branch'), as: 'branch' },
-      { model: require('../models/Permission'), as: 'permissions' },
+      { model: Branch, as: 'branch' },
+      { model: Permission, as: 'permissions' },
     ],
   });
   if (!role) return res.status(404).json({ success: false, message: 'Role not found' });
