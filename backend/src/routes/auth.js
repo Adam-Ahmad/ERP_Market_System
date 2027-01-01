@@ -1,8 +1,8 @@
 const express = require('express');
 const router = express.Router();
-const { auth } = require('../middleware/auth');
+const auth = require('../middleware/auth');
 const { login, me, register } = require('../controllers/authController');
-const { rbac } = require('../middleware/rbac');
+const rbac = require('../middleware/rbac');
 const { body } = require('express-validator');
 
 router.post(
