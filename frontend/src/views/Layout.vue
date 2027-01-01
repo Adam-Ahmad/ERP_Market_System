@@ -1,5 +1,5 @@
 <template>
-  <div class="min-h-screen bg-slate-50 relative">
+  <div class="min-h-screen bg-[#f5f7fb] relative">
     <Sidebar :open="sidebarOpen" @close="sidebarOpen = false" />
     <Header @toggle-sidebar="sidebarOpen = !sidebarOpen" />
 

@@ -1,5 +1,5 @@
 <template>
-  <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+  <div class="flex flex-col gap-4 rounded-2xl border border-slate-200/80 bg-white px-5 py-5 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:px-6">
     <div class="flex items-start gap-3.5">
       <div
         v-if="icon"

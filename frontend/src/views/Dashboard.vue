@@ -1,11 +1,11 @@
 <template>
   <div class="space-y-7">
-    <section class="relative overflow-hidden rounded-3xl bg-slate-950 px-6 py-7 text-white shadow-xl shadow-slate-900/10 sm:px-8 sm:py-9">
-      <div class="pointer-events-none absolute -right-10 -top-32 h-80 w-80 rounded-full bg-brand-500/20 blur-3xl" />
-      <div class="pointer-events-none absolute -bottom-36 right-1/3 h-64 w-64 rounded-full bg-cyan-400/10 blur-3xl" />
+    <section class="relative overflow-hidden rounded-3xl bg-[linear-gradient(135deg,#0f2d5c_0%,#1d4ed8_58%,#2563eb_100%)] px-6 py-7 text-white shadow-xl shadow-brand-900/10 sm:px-8 sm:py-9">
+      <div class="pointer-events-none absolute -right-10 -top-32 h-80 w-80 rounded-full border-[48px] border-white/[0.05]" />
+      <div class="pointer-events-none absolute bottom-[-110px] right-[26%] h-52 w-52 rounded-full bg-cyan-300/10 blur-2xl" />
       <div class="relative flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <div class="mb-3 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.06] px-3 py-1 text-xs text-slate-300">
+          <div class="mb-3 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.08] px-3 py-1 text-xs text-blue-50">
             <span class="h-1.5 w-1.5 rounded-full bg-emerald-400" />
             Live business overview
           </div>

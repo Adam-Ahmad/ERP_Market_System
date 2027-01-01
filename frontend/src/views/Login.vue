@@ -1,5 +1,5 @@
 <template>
-  <main class="min-h-screen bg-slate-950 lg:grid lg:grid-cols-[minmax(0,1.05fr)_minmax(440px,.95fr)]">
+  <main class="min-h-screen bg-[#071426] lg:grid lg:grid-cols-[minmax(0,1.05fr)_minmax(440px,.95fr)]">
     <section class="relative hidden min-h-screen overflow-hidden px-10 py-9 text-white lg:flex lg:flex-col xl:px-16">
       <div class="pointer-events-none absolute -left-24 top-1/4 h-96 w-96 rounded-full bg-brand-600/25 blur-3xl" />
       <div class="pointer-events-none absolute -bottom-36 right-0 h-96 w-96 rounded-full bg-cyan-500/10 blur-3xl" />

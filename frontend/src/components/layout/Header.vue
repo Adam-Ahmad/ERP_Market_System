@@ -1,5 +1,5 @@
 <template>
-  <header class="fixed inset-x-0 top-0 z-30 h-[72px] border-b border-slate-200/80 bg-white/90 backdrop-blur-xl lg:left-64">
+  <header class="fixed inset-x-0 top-0 z-30 h-[72px] border-b border-slate-200/70 bg-white/95 backdrop-blur-xl lg:left-64">
     <div class="flex h-full items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
       <div class="flex min-w-0 items-center gap-3">
         <button
