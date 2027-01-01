@@ -1,5 +1,5 @@
 const jwt = require('jsonwebtoken');
-const { User } = require('../models');
+const { User, Role, Branch } = require('../models');
 
 /**
  * Authentication middleware: verifies JWT and attaches req.user
@@ -17,8 +17,8 @@ const auth = async (req, res, next) => {
     const user = await User.findByPk(decoded.id, {
       attributes: { exclude: ['password'] },
       include: [
-        { model: require('../models/Role'), as: 'role' },
-        { model: require('../models/Branch'), as: 'branch' },
+        { model: Role, as: 'role' },
+        { model: Branch, as: 'branch' },
       ],
     });
     if (!user) {

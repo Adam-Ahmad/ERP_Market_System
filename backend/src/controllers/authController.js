@@ -1,5 +1,5 @@
 const jwt = require('jsonwebtoken');
-const { User } = require('../models');
+const { User, Role, Branch } = require('../models');
 const asyncHandler = require('express-async-handler');
 
 const generateToken = (id) =>
@@ -14,8 +14,8 @@ const login = asyncHandler(async (req, res) => {
   const user = await User.findOne({
     where: { email },
     include: [
-      { model: require('../models/Role'), as: 'role' },
-      { model: require('../models/Branch'), as: 'branch' },
+      { model: Role, as: 'role' },
+      { model: Branch, as: 'branch' },
     ],
   });
 
@@ -51,8 +51,8 @@ const me = asyncHandler(async (req, res) => {
   const user = await User.findByPk(req.user.id, {
     attributes: { exclude: ['password'] },
     include: [
-      { model: require('../models/Role'), as: 'role' },
-      { model: require('../models/Branch'), as: 'branch' },
+      { model: Role, as: 'role' },
+      { model: Branch, as: 'branch' },
     ],
   });
   res.json({ success: true, user });
@@ -83,8 +83,8 @@ const register = asyncHandler(async (req, res) => {
   const created = await User.findByPk(user.id, {
     attributes: { exclude: ['password'] },
     include: [
-      { model: require('../models/Role'), as: 'role' },
-      { model: require('../models/Branch'), as: 'branch' },
+      { model: Role, as: 'role' },
+      { model: Branch, as: 'branch' },
     ],
   });
 
