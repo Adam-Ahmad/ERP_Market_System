@@ -5,12 +5,12 @@ const { list, get, create, update, remove } = require('../controllers/userContro
 const { body } = require('express-validator');
 const rbac = require('../middleware/rbac');
 
-router.get('/', auth, rbacMiddleware('view'), list);
-router.get('/:id', auth, rbacMiddleware('view'), get);
+router.get('/', auth, rbac('view'), list);
+router.get('/:id', auth, rbac('view'), get);
 router.post(
   '/',
   auth,
-  rbacMiddleware('manage'),
+  rbac('manage'),
   body('email').isEmail(),
   body('password').isLength({ min: 6 }),
   body('first_name').notEmpty(),
@@ -20,10 +20,10 @@ router.post(
 router.put(
   '/:id',
   auth,
-  rbacMiddleware('manage'),
+  rbac('manage'),
   body('email').optional().isEmail(),
   update
 );
-router.delete('/:id', auth, rbacMiddleware('manage'), remove);
+router.delete('/:id', auth, rbac('manage'), remove);
 
 module.exports = router;
